@@ -4,7 +4,7 @@ A simple web app to help small businesses manage inventory and record sales.
 
 ## Team
 - Habib Marzooq – Backend developer
-- Abubakari Martin – Frontend developer
+- Martin Abubakar – Frontend developer
 
 ## Project structure
 - `backend/` – Node.js and Express API, connected to a Supabase (PostgreSQL) database
