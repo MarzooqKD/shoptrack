@@ -1,0 +1,17 @@
+# Libraries installed by npm (anyone can reinstall them with "npm install")
+node_modules/
+
+# Secret settings: passwords, database keys
+.env
+.env.local
+
+# Log files created when something crashes
+npm-debug.log*
+logs/
+*.log
+
+# Files macOS creates automatically in every folder
+.DS_Store
+
+# VS Code personal settings
+.vscode/
