@@ -3,10 +3,16 @@
 // 1. Load the settings from .env into process.env (must come first)
 require('dotenv').config();
 
-// 2. Load the libraries and our database connection
+// NEW: stop straight away if the token secret is missing
+if (!process.env.JWT_SECRET) {
+  throw new Error('Missing JWT_SECRET in the .env file');
+}
+
+// 2. Load the libraries, our database connection and our routes
 const express = require('express');
 const cors = require('cors');
 const supabase = require('./db');
+const authRoutes = require('./routes/auth'); // NEW
 
 // 3. Create the app and read the port
 const app = express();
@@ -18,16 +24,18 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.use(cors({ origin: allowedOrigins })); // allow our frontend to call the API
-app.use(express.json());                   // read JSON sent in request bodies
+app.use(cors({ origin: allowedOrigins }));
+app.use(express.json());
 
 // 5. Routes
-// Health check: is the server running?
+app.get('/', (req, res) => {
+  res.json({ message: 'Welcome to the ShopTrack API. Try /api/health' });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'ShopTrack API is running' });
 });
 
-// Database check: can the server reach Supabase?
 app.get('/api/health/db', async (req, res) => {
   const { count, error } = await supabase
     .from('users')
@@ -41,6 +49,8 @@ app.get('/api/health/db', async (req, res) => {
   res.json({ status: 'ok', database: 'connected', users: count });
 });
 
+app.use('/api/auth', authRoutes); // NEW: register, login, me
+
 // 6. Any address we don't recognise
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
@@ -48,6 +58,11 @@ app.use((req, res) => {
 
 // 7. Any unexpected error: log it and send a safe message
 app.use((err, req, res, next) => {
+  // NEW: badly formatted JSON sent by the caller
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The data sent is not valid JSON' });
+  }
+
   console.error('Unexpected error:', err);
   res.status(500).json({ error: 'Something went wrong on the server' });
 });
