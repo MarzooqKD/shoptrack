@@ -15,6 +15,7 @@ const supabase = require('./db');
 const authRoutes = require('./routes/auth');
 const categoryRoutes = require('./routes/categories'); // NEW
 const productRoutes = require('./routes/products');  //New
+const saleRoutes = require('./routes/sales'); // NEW
 
 // 3. Create the app and read the port
 const app = express();
@@ -54,6 +55,7 @@ app.get('/api/health/db', async (req, res) => {
 app.use('/api/auth', authRoutes); // NEW: register, login, me
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes); // NEW
+app.use('/api/sales', saleRoutes); // NEW
 
 // 6. Any address we don't recognise
 app.use((req, res) => {
