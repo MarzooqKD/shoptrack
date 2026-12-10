@@ -1,4 +1,4 @@
-// routes/sales.js – record a sale and view a sale
+// routes/sales.js – record a sale, list sales by day, and view one sale
 
 const express = require('express');
 const supabase = require('../db');
@@ -13,17 +13,52 @@ const MAX_ITEMS = 50;
 const MAX_ITEM_QUANTITY = 100000;
 const MAX_NOTE_LENGTH = 200;
 
+// The columns we load for a sale, including each item's product name
+const SALE_FIELDS = 'id, note, created_at, sale_items(product_id, quantity, products(name))';
+
 // Turn a value into a positive whole number, or null if it isn't one
 function parsePositiveInteger(value) {
   const number = Number(value);
   return Number.isInteger(number) && number > 0 ? number : null;
 }
 
-// Find one of this user's sales with its items, ready to send back
+// Today's date as "YYYY-MM-DD" (Ghana uses UTC, so this is Ghana's date too)
+function todayDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// True only for a real date written as "YYYY-MM-DD"
+function isValidDate(text) {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return false;
+  }
+  const date = new Date(`${text}T00:00:00Z`);
+  // Rejects dates that don't exist, like 2026-02-30
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+}
+
+// Reshape a sale row for the frontend
+function formatSale(row) {
+  const items = row.sale_items.map((item) => ({
+    product_id: item.product_id,
+    product_name: item.products?.name ?? 'Deleted product',
+    quantity: item.quantity,
+  }));
+
+  return {
+    id: row.id,
+    note: row.note,
+    created_at: row.created_at,
+    items,
+    total_items: items.reduce((total, item) => total + item.quantity, 0),
+  };
+}
+
+// Find one of this user's sales, ready to send back
 async function findMySale(saleId, userId) {
   const { data, error } = await supabase
     .from('sales')
-    .select('id, note, created_at, sale_items(product_id, quantity, products(name))')
+    .select(SALE_FIELDS)
     .eq('id', saleId)
     .eq('user_id', userId)
     .maybeSingle();
@@ -31,23 +66,47 @@ async function findMySale(saleId, userId) {
   if (error || !data) {
     return { sale: null, error };
   }
-
-  const items = data.sale_items.map((item) => ({
-    product_id: item.product_id,
-    product_name: item.products?.name ?? 'Deleted product',
-    quantity: item.quantity,
-  }));
-
-  const sale = {
-    id: data.id,
-    note: data.note,
-    created_at: data.created_at,
-    items,
-    total_items: items.reduce((total, item) => total + item.quantity, 0),
-  };
-
-  return { sale, error: null };
+  return { sale: formatSale(data), error: null };
 }
+
+// ---------------------------------------------
+// GET /api/sales – the sales for one day
+// Optional: ?date=2026-12-10 (default: today)
+// ---------------------------------------------
+router.get('/', async (req, res) => {
+  const date = req.query.date ?? todayDate();
+
+  if (!isValidDate(date)) {
+    return res.status(400).json({ error: 'Date must be a real date written as YYYY-MM-DD' });
+  }
+
+  // From midnight at the start of the day, up to (not including) midnight of the next day
+  const start = new Date(`${date}T00:00:00Z`);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 1);
+
+  const { data, error } = await supabase
+    .from('sales')
+    .select(SALE_FIELDS)
+    .eq('user_id', req.userId)
+    .gte('created_at', start.toISOString())
+    .lt('created_at', end.toISOString())
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('List sales failed:', error.message);
+    return res.status(500).json({ error: 'Could not load sales. Please try again' });
+  }
+
+  const sales = data.map(formatSale);
+
+  res.json({
+    date,
+    sales,
+    total_sales: sales.length,
+    total_items: sales.reduce((total, sale) => total + sale.total_items, 0),
+  });
+});
 
 // ---------------------------------------------
 // POST /api/sales – record a sale
@@ -108,7 +167,9 @@ router.post('/', async (req, res) => {
     }
 
     if (message.startsWith('PRODUCT_NOT_FOUND:')) {
-      return res.status(400).json({ error: 'One of the products in this sale was not found' });
+      // Message looks like "PRODUCT_NOT_FOUND:8"
+      const productId = message.split(':')[1];
+      return res.status(400).json({ error: `Product ${productId} was not found in your shop` });
     }
 
     console.error('Record sale failed:', message);

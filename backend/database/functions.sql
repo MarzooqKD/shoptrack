@@ -76,3 +76,101 @@ $$;
 -- Without this, anyone with the public key could call it and pass any user id.
 revoke execute on function record_sale(bigint, jsonb, text) from public, anon, authenticated;
 grant  execute on function record_sale(bigint, jsonb, text) to service_role;
+
+-- DASHBOARD_SUMMARY: everything the dashboard needs, calculated in one go.
+-- Returns one JSON object.
+create or replace function dashboard_summary(p_user_id bigint)
+returns json
+language sql
+stable
+as $$
+  select json_build_object(
+
+    -- Total quantity of items sold since midnight today
+    'items_sold_today', (
+      select coalesce(sum(si.quantity), 0)::int
+      from sale_items si
+      join sales s on s.id = si.sale_id
+      where s.user_id = p_user_id
+        and s.created_at >= date_trunc('day', now())
+    ),
+
+    -- Number of separate sales today
+    'sales_today', (
+      select count(*)::int
+      from sales
+      where user_id = p_user_id
+        and created_at >= date_trunc('day', now())
+    ),
+
+    -- Product counts
+    'total_products', (
+      select count(*)::int from products where user_id = p_user_id
+    ),
+    'low_stock_count', (
+      select count(*)::int from products
+      where user_id = p_user_id and quantity <= low_stock_level
+    ),
+    'out_of_stock_count', (
+      select count(*)::int from products
+      where user_id = p_user_id and quantity = 0
+    ),
+
+    -- Up to 10 low-stock products, emptiest first
+    'low_stock_items', (
+      select coalesce(json_agg(item), '[]'::json)
+      from (
+        select id, name, quantity, low_stock_level
+        from products
+        where user_id = p_user_id and quantity <= low_stock_level
+        order by quantity, name
+        limit 10
+      ) item
+    ),
+
+    -- Top 5 best sellers over the last 30 days
+    'best_sellers', (
+      select coalesce(json_agg(seller), '[]'::json)
+      from (
+        select p.id, p.name, sum(si.quantity)::int as quantity_sold
+        from sale_items si
+        join sales s    on s.id = si.sale_id
+        join products p on p.id = si.product_id
+        where s.user_id = p_user_id
+          and s.created_at >= now() - interval '30 days'
+        group by p.id, p.name
+        order by quantity_sold desc, p.name
+        limit 5
+      ) seller
+    ),
+
+    -- Items sold on each of the last 7 days (0 for days with no sales)
+    'sales_last_7_days', (
+      select json_agg(
+               json_build_object(
+                 'date', to_char(d.day, 'YYYY-MM-DD'),
+                 'items_sold', coalesce(t.items_sold, 0)
+               )
+               order by d.day
+             )
+      from generate_series(
+             date_trunc('day', now()) - interval '6 days',
+             date_trunc('day', now()),
+             interval '1 day'
+           ) as d(day)
+      left join (
+        select date_trunc('day', s.created_at) as day,
+               sum(si.quantity)::int           as items_sold
+        from sales s
+        join sale_items si on si.sale_id = s.id
+        where s.user_id = p_user_id
+          and s.created_at >= date_trunc('day', now()) - interval '6 days'
+        group by 1
+      ) t on t.day = d.day
+    )
+  );
+$$;
+
+-- SECURITY: only our backend may run this function
+revoke execute on function dashboard_summary(bigint) from public, anon, authenticated;
+grant  execute on function dashboard_summary(bigint) to service_role;
