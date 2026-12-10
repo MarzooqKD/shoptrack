@@ -12,7 +12,8 @@ if (!process.env.JWT_SECRET) {
 const express = require('express');
 const cors = require('cors');
 const supabase = require('./db');
-const authRoutes = require('./routes/auth'); // NEW
+const authRoutes = require('./routes/auth');
+const categoryRoutes = require('./routes/categories'); // NEW
 
 // 3. Create the app and read the port
 const app = express();
@@ -50,10 +51,12 @@ app.get('/api/health/db', async (req, res) => {
 });
 
 app.use('/api/auth', authRoutes); // NEW: register, login, me
+app.use('/api/categories', categoryRoutes);
 
 // 6. Any address we don't recognise
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
+  app.use('/api/categories', categoryRoutes); // NEW
 });
 
 // 7. Any unexpected error: log it and send a safe message
