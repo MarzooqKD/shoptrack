@@ -5,6 +5,8 @@ const isEditing = productId !== null;
 
 const form = document.getElementById('product-form');
 const formTitle = document.getElementById('form-title');
+const formSubtitle = document.getElementById('form-subtitle');
+const breadcrumbCurrent = document.getElementById('breadcrumb-current');
 const formLoading = document.getElementById('form-loading');
 const nameInput = document.getElementById('product-name');
 const categorySelect = document.getElementById('product-category');
@@ -47,6 +49,8 @@ async function loadProductForEditing() {
 async function setUpForm() {
   if (isEditing) {
     formTitle.textContent = 'Edit product';
+    formSubtitle.textContent = "Change this product's details.";
+    breadcrumbCurrent.textContent = 'Edit product';
     quantityGroup.hidden = true;
     saveButton.textContent = 'Save changes';
     cancelLink.href = `product-details.html?id=${encodeURIComponent(productId)}`;

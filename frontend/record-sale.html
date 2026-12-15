@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Record sale – ShopTrack</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+
+  <!-- Fonts: Inter for text, Barlow Semi Condensed for the logo name -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap (layout and components) and Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Our own styles: always last, so they win -->
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Sidebar: filled in by js/navbar.js. On phones it slides out from the left. -->
+    <div class="sidebar-column">
+      <aside id="sidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1"></aside>
+    </div>
+
+    <div class="app-main">
+      <!-- Top bar: search, low-stock bell and shop name (filled in by js/navbar.js) -->
+      <header id="topbar" class="topbar"></header>
+
+      <main id="main" class="app-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Record a sale</h1>
+            <p class="page-subtitle">Add what the customer is buying, then complete the sale.</p>
+          </div>
+        </div>
+
+        <div id="message" hidden></div>
+
+        <p id="sale-loading" class="loading-text" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Loading products...
+        </p>
+
+        <section id="no-stock" class="st-card" hidden>
+          <h2 class="st-card-title mb-2">Nothing to sell yet</h2>
+          <p class="text-muted mb-3">None of your products are in stock. Add a product or restock one first.</p>
+          <a class="btn btn-primary" href="products.html">Go to Products</a>
+        </section>
+
+        <div id="sale-content" class="row g-4" hidden>
+          <!-- Left: add items -->
+          <div class="col-lg-6">
+            <form id="add-item-form" class="st-card" novalidate>
+              <h2 class="st-card-title mb-3">Add items</h2>
+              <div class="mb-2">
+                <label for="sale-product" class="form-label">Product</label>
+                <select id="sale-product" class="form-select" aria-describedby="sale-available">
+                  <option value="">Choose a product</option>
+                </select>
+              </div>
+              <p id="sale-available" class="available-text" aria-live="polite"></p>
+              <label for="sale-quantity" class="form-label">Quantity</label>
+              <div class="d-flex flex-wrap gap-2">
+                <input id="sale-quantity" class="form-control flex-grow-1" style="flex-basis: 140px; width: auto" type="number" min="1" step="1" value="1" inputmode="numeric">
+                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add to sale</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right: this sale -->
+          <div class="col-lg-6">
+            <section class="st-card st-card-flush" aria-labelledby="this-sale-title">
+              <div class="card-head"><h2 id="this-sale-title" class="st-card-title">This sale</h2></div>
+              <table id="cart-table" class="st-table" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col" style="width: 60%">Product</th>
+                    <th scope="col" style="width: 20%">Qty</th>
+                    <th scope="col" style="width: 20%"><span class="visually-hidden">Remove</span></th>
+                  </tr>
+                </thead>
+                <tbody id="cart-body"></tbody>
+              </table>
+              <p id="cart-empty" class="muted-note">No items yet. Choose a product on the left.</p>
+
+              <div class="p-4 border-top">
+                <div class="d-flex justify-content-between align-items-center mb-3" style="font-size: 16px">
+                  <span>Total items</span><strong id="cart-total" class="tabular-nums">0</strong>
+                </div>
+                <label for="sale-note" class="form-label">Note <span class="optional">(optional)</span></label>
+                <input id="sale-note" class="form-control mb-3" maxlength="200" placeholder="e.g. Paid by mobile money">
+                <button id="complete-sale-button" class="btn btn-primary w-100" style="min-height: 52px; font-size: 17px" type="button" disabled>Complete sale</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/navbar.js"></script>
+  <script src="js/pages/record-sale.js"></script>
+</body>
+</html>

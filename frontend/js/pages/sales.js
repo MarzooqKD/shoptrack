@@ -5,7 +5,10 @@ const previousButton = document.getElementById('previous-day');
 const nextButton = document.getElementById('next-day');
 const todayButton = document.getElementById('today-button');
 const loadingText = document.getElementById('sales-loading');
-const summaryText = document.getElementById('sales-summary');
+const summaryBox = document.getElementById('sales-summary');
+const summaryDay = document.getElementById('summary-day');
+const summarySales = document.getElementById('summary-sales');
+const summaryItems = document.getElementById('summary-items');
 const salesList = document.getElementById('sales-list');
 const emptyText = document.getElementById('sales-empty');
 
@@ -57,11 +60,11 @@ function plural(count, word) {
 // ---------- Drawing the page ----------
 
 function renderSales(data) {
-  const day = formatDay(data.date);
-
-  summaryText.textContent = data.total_sales === 0
-    ? `No sales on ${day}`
-    : `${plural(data.total_sales, 'sale')}, ${plural(data.total_items, 'item')} sold on ${day}`;
+  // The day's totals: Showing / Sales / Items sold
+  summaryDay.textContent = formatDay(data.date);
+  summarySales.textContent = data.total_sales;
+  summaryItems.textContent = data.total_items;
+  summaryBox.hidden = false;
 
   emptyText.hidden = data.sales.length > 0;
 
@@ -70,25 +73,26 @@ function renderSales(data) {
       const items = sale.items
         .map((item) => `
           <li>
-            ${escapeHtml(item.product_name)}
-            <span class="text-muted">× ${item.quantity}</span>
+            <span>${escapeHtml(item.product_name)}</span>
+            <span class="tabular-nums">× ${item.quantity}</span>
           </li>`)
         .join('');
 
       const note = sale.note
-        ? `<p class="small text-muted mb-0">Note: ${escapeHtml(sale.note)}</p>`
-        : '';
+        ? `<span class="text-muted">Note: ${escapeHtml(sale.note)}</span>`
+        : '<span></span>';
 
       return `
-        <article class="card mb-3">
-          <div class="card-body">
-            <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
-              <h2 class="h6 mb-0">Sale #${sale.id}</h2>
-              <span class="text-muted">${formatTime(sale.created_at)}</span>
-            </div>
-            <ul class="mb-2">${items}</ul>
-            <p class="fw-semibold mb-1">${plural(sale.total_items, 'item')}</p>
+        <article class="st-card sale-card">
+          <div class="sale-card-head">
+            <span class="stat-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+            <h2 class="sale-card-title">Sale #${sale.id}</h2>
+            <span class="text-muted ms-auto">${formatTime(sale.created_at)}</span>
+          </div>
+          <ul class="sale-items">${items}</ul>
+          <div class="sale-card-foot">
             ${note}
+            <strong>${plural(sale.total_items, 'item')}</strong>
           </div>
         </article>`;
     })
@@ -119,7 +123,7 @@ async function loadSales(date) {
   } catch (error) {
     if (requestId !== latestRequestId) return;
     salesList.innerHTML = '';
-    summaryText.textContent = '';
+    summaryBox.hidden = true;
     emptyText.hidden = true;
     showMessage(error.message);
   } finally {

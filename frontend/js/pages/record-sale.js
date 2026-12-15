@@ -39,20 +39,23 @@ function totalItems() {
 
 // ---------- Drawing the page ----------
 
-// The "12 available" text under the dropdown
+// The "12 available" chip under the dropdown
 function updateAvailable() {
   const product = findProduct(productSelect.value);
   if (!product) {
-    availableText.textContent = '';
+    availableText.innerHTML = '';
     return;
   }
 
   const inCart = quantityInCart(product.id);
   const left = availableToAdd(product);
+  const chipColour = left === 0 ? 'status-out_of_stock' : 'status-in_stock';
+  const alreadyText = inCart > 0 ? `<span>${inCart} already in this sale</span>` : '';
 
-  availableText.textContent = inCart > 0
-    ? `${left} more available (${inCart} already in this sale)`
-    : `${left} available`;
+  // Only numbers go into this HTML, so there is nothing to escape
+  availableText.innerHTML = `
+    <span class="status-chip ${chipColour}">${left} available</span>
+    ${alreadyText}`;
 }
 
 // The product dropdown: only products that are in stock
@@ -87,11 +90,11 @@ function renderCart() {
       const name = escapeHtml(item.name);
       return `
         <tr>
-          <td>${name}</td>
+          <td class="fw-medium">${name}</td>
           <td>${item.quantity}</td>
-          <td class="text-end">
-            <button type="button" class="btn btn-sm btn-outline-danger" data-remove-id="${item.product_id}">
-              Remove<span class="visually-hidden"> ${name}</span>
+          <td class="actions">
+            <button type="button" class="btn btn-icon btn-icon-danger" title="Remove" data-remove-id="${item.product_id}">
+              <i class="bi bi-trash3" aria-hidden="true"></i><span class="visually-hidden">Remove ${name}</span>
             </button>
           </td>
         </tr>`;

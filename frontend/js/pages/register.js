@@ -6,6 +6,9 @@ redirectIfLoggedIn();
 const registerForm = document.getElementById('register-form');
 const registerButton = document.getElementById('register-button');
 
+// The eye buttons that show or hide the passwords (ui.js)
+setupPasswordToggles();
+
 registerForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearMessage();

@@ -26,7 +26,7 @@ function getCurrentUser() {
 // Use at the top of every page that needs a logged-in user
 function requireLogin() {
   if (!isLoggedIn()) {
-    window.location.replace('index.html');
+    window.location.replace('login.html');
   }
 }
 
@@ -42,5 +42,5 @@ function logout(reason) {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   const query = reason === 'expired' ? '?expired=1' : '';
-  window.location.replace(`index.html${query}`);
+  window.location.replace(`login.html${query}`);
 }

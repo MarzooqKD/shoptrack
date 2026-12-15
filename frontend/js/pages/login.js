@@ -1,10 +1,13 @@
-// pages/login.js – the login page (index.html)
+// pages/login.js – the login page (login.html)
 
 // Already logged in? Go straight to the dashboard.
 redirectIfLoggedIn();
 
 const loginForm = document.getElementById('login-form');
 const loginButton = document.getElementById('login-button');
+
+// The eye button that shows or hides the password (ui.js)
+setupPasswordToggles();
 
 // Sent here because the session expired (see api.js)
 if (getQueryParam('expired')) {

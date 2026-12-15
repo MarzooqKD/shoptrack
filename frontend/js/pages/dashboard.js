@@ -1,6 +1,22 @@
 // pages/dashboard.js – the dashboard page (dashboard.html)
 
-let salesChart = null; // the chart, kept so we can replace it when reloading
+let salesChart = null; // the bar chart, kept so we can replace it when reloading
+let stockChart = null; // the stock health donut
+
+// Colours from our design (same as css/style.css)
+const COLOURS = {
+  purple: '#6C47C9',
+  purpleDark: '#4A2D9C', // today's bar
+  grid: '#F0EEF5',
+  text: '#6B6880',
+  inStock: '#1E9E63',
+  lowStock: '#C98500',
+  outOfStock: '#C42B1C',
+};
+
+// Charts use our font and grey text
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+Chart.defaults.color = COLOURS.text;
 
 // "2026-12-10" → "Thu 10"
 function formatShortDay(dateText) {
@@ -11,13 +27,15 @@ function formatShortDay(dateText) {
   });
 }
 
-// "Welcome back, Marzooq"
+// "Good morning, Marzooq" / "Good afternoon..." / "Good evening..."
 function showWelcome() {
   const user = getCurrentUser();
   const firstName = (user?.full_name || '').split(' ')[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   document.getElementById('welcome').textContent = firstName
-    ? `Welcome back, ${firstName}`
-    : 'Welcome back';
+    ? `${greeting}, ${firstName}`
+    : greeting;
 }
 
 // The four number cards
@@ -31,7 +49,8 @@ function showStats(summary) {
 
 // The 7-day bar chart
 function showChart(days) {
-  const labels = days.map((day) => formatShortDay(day.date));
+  // The last bar is today: label it "Today" and give it a darker purple
+  const labels = days.map((day, index) => (index === days.length - 1 ? 'Today' : formatShortDay(day.date)));
   const values = days.map((day) => day.items_sold);
   const canvas = document.getElementById('sales-chart');
 
@@ -47,8 +66,11 @@ function showChart(days) {
       datasets: [{
         label: 'Items sold',
         data: values,
-        backgroundColor: '#1F7A6D',
-        borderRadius: 4,
+        backgroundColor: days.map((day, index) =>
+          index === days.length - 1 ? COLOURS.purpleDark : COLOURS.purple
+        ),
+        borderRadius: 6,
+        maxBarThickness: 44,
       }],
     },
     options: {
@@ -58,7 +80,12 @@ function showChart(days) {
         legend: { display: false },
       },
       scales: {
-        y: { beginAtZero: true, ticks: { precision: 0 } },
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 },
+          grid: { color: COLOURS.grid },
+          border: { display: false },
+        },
         x: { grid: { display: false } },
       },
     },
@@ -71,49 +98,92 @@ function showChart(days) {
   canvas.setAttribute('aria-label', `Items sold over the last 7 days. ${description}`);
 }
 
-// Top 5 best sellers
-function showBestSellers(sellers) {
-  const list = document.getElementById('best-sellers-list');
-  const empty = document.getElementById('best-sellers-empty');
+// The stock health donut: in stock, low stock and out of stock
+function showStockHealth(summary) {
+  // low_stock_count includes products that are out of stock, so we split them
+  const outOfStock = summary.out_of_stock_count;
+  const lowOnly = summary.low_stock_count - outOfStock;
+  const inStock = summary.total_products - summary.low_stock_count;
 
-  if (sellers.length === 0) {
-    list.innerHTML = '';
-    empty.hidden = false;
-    return;
+  document.getElementById('stock-total').textContent = summary.total_products;
+  document.getElementById('legend-in').textContent = inStock;
+  document.getElementById('legend-low').textContent = lowOnly;
+  document.getElementById('legend-out').textContent = outOfStock;
+
+  const canvas = document.getElementById('stock-chart');
+  canvas.setAttribute(
+    'aria-label',
+    `Stock health: ${inStock} in stock, ${lowOnly} low, ${outOfStock} out of stock`
+  );
+
+  if (stockChart) {
+    stockChart.destroy();
   }
 
-  empty.hidden = true;
-  list.innerHTML = sellers
+  // No products yet: show a grey ring instead of an empty chart
+  const noProducts = summary.total_products === 0;
+
+  stockChart = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: ['In stock', 'Low stock', 'Out of stock'],
+      datasets: [{
+        data: noProducts ? [1] : [inStock, lowOnly, outOfStock],
+        backgroundColor: noProducts
+          ? ['#EFEDF4']
+          : [COLOURS.inStock, COLOURS.lowStock, COLOURS.outOfStock],
+        borderColor: '#FFFFFF',
+        borderWidth: 3,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '66%',
+      plugins: {
+        legend: { display: false }, // our own legend is under the chart
+        tooltip: { enabled: !noProducts },
+      },
+    },
+  });
+}
+
+// Top 5 best sellers
+function showBestSellers(sellers) {
+  const table = document.getElementById('best-sellers-table');
+  const tableBody = document.getElementById('best-sellers-body');
+  const empty = document.getElementById('best-sellers-empty');
+
+  table.hidden = sellers.length === 0;
+  empty.hidden = sellers.length > 0;
+
+  tableBody.innerHTML = sellers
     .map((seller) => `
-      <li class="mb-1">
-        ${escapeHtml(seller.name)}
-        <span class="text-muted">– ${seller.quantity_sold} sold</span>
-      </li>`)
+      <tr>
+        <td class="fw-medium">${escapeHtml(seller.name)}</td>
+        <td class="text-end">${seller.quantity_sold}</td>
+      </tr>`)
     .join('');
 }
 
 // Products running low, each with a Restock link
 function showLowStock(items) {
+  const table = document.getElementById('low-stock-table');
   const tableBody = document.getElementById('low-stock-body');
   const empty = document.getElementById('low-stock-empty');
 
-  if (items.length === 0) {
-    tableBody.innerHTML = '';
-    empty.hidden = false;
-    return;
-  }
-
-  empty.hidden = true;
+  table.hidden = items.length === 0;
+  empty.hidden = items.length > 0;
   tableBody.innerHTML = items
     .map((product) => {
       const status = product.quantity === 0 ? 'out_of_stock' : 'low_stock';
       return `
         <tr>
-          <td>${escapeHtml(product.name)}</td>
+          <td class="fw-medium">${escapeHtml(product.name)}</td>
           <td>${product.quantity}</td>
           <td>${statusBadge(status)}</td>
-          <td class="text-end">
-            <a class="btn btn-sm btn-outline-success" href="product-details.html?id=${product.id}">
+          <td class="actions">
+            <a class="fw-semibold text-decoration-none" href="product-details.html?id=${product.id}">
               Restock<span class="visually-hidden"> ${escapeHtml(product.name)}</span>
             </a>
           </td>
@@ -133,12 +203,14 @@ async function loadDashboard() {
   try {
     const summary = await api.get('/dashboard');
 
+    // Show the content first, so the charts can measure their space
+    content.hidden = false;
+
     showStats(summary);
     showChart(summary.sales_last_7_days);
+    showStockHealth(summary);
     showBestSellers(summary.best_sellers);
     showLowStock(summary.low_stock_items);
-
-    content.hidden = false;
   } catch (error) {
     showMessage(error.message);
   } finally {

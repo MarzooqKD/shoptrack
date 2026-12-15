@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product – ShopTrack</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+
+  <!-- Fonts: Inter for text, Barlow Semi Condensed for the logo name -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap (layout and components) and Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Our own styles: always last, so they win -->
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Sidebar: filled in by js/navbar.js. On phones it slides out from the left. -->
+    <div class="sidebar-column">
+      <aside id="sidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1"></aside>
+    </div>
+
+    <div class="app-main">
+      <!-- Top bar: search, low-stock bell and shop name (filled in by js/navbar.js) -->
+      <header id="topbar" class="topbar"></header>
+
+      <main id="main" class="app-content">
+        <nav class="st-breadcrumb" aria-label="Breadcrumb">
+          <a href="products.html">Products</a> / <span id="breadcrumb-current" aria-current="page">Product</span>
+        </nav>
+
+        <div id="message" hidden></div>
+
+        <p id="details-loading" class="loading-text" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Loading product...
+        </p>
+
+        <div id="details-content" hidden>
+          <div class="page-header align-items-center">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <h1 id="product-title" class="page-title">Product</h1>
+              <span id="product-status"></span>
+            </div>
+            <a id="edit-link" class="btn btn-outline-secondary" href="product-form.html"><i class="bi bi-pencil" aria-hidden="true"></i>Edit product</a>
+          </div>
+
+          <div class="row g-4 mb-4">
+            <!-- The numbers -->
+            <div class="col-lg-6">
+              <section class="st-card h-100" aria-label="Product details">
+                <p class="text-muted mb-1" style="font-size: 14px">In stock now</p>
+                <p id="product-quantity" class="tabular-nums mb-4" style="font-size: 44px; font-weight: 700; line-height: 1">0</p>
+                <dl class="row mb-0" style="font-size: 15px">
+                  <div class="col-sm-6 mb-3">
+                    <dt class="fw-normal text-muted" style="font-size: 14px">Category</dt>
+                    <dd id="product-category" class="mb-0"></dd>
+                  </div>
+                  <div class="col-sm-6 mb-3">
+                    <dt class="fw-normal text-muted" style="font-size: 14px">Low-stock warning at</dt>
+                    <dd id="product-low-stock" class="mb-0"></dd>
+                  </div>
+                  <div class="col-12">
+                    <dt class="fw-normal text-muted" style="font-size: 14px">Description</dt>
+                    <dd id="product-description" class="mb-0"></dd>
+                  </div>
+                </dl>
+              </section>
+            </div>
+
+            <!-- Restock -->
+            <div class="col-lg-6">
+              <section class="st-card h-100">
+                <h2 class="st-card-title mb-3">Restock</h2>
+                <div id="restock-message" hidden></div>
+                <form id="restock-form" novalidate>
+                  <div class="mb-3">
+                    <label for="restock-quantity" class="form-label">Quantity received</label>
+                    <input id="restock-quantity" class="form-control" type="number" min="1" step="1" inputmode="numeric" required>
+                  </div>
+                  <label for="restock-note" class="form-label">Note <span class="optional">(optional)</span></label>
+                  <div class="d-flex flex-wrap gap-2">
+                    <input id="restock-note" class="form-control flex-grow-1" style="flex-basis: 220px; width: auto" maxlength="200" placeholder="e.g. Delivery from supplier">
+                    <button id="restock-button" class="btn btn-primary" type="submit">Add stock</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+          </div>
+
+          <!-- History -->
+          <section class="st-card st-card-flush">
+            <div class="card-head"><h2 class="st-card-title">Stock history</h2></div>
+            <div class="table-responsive">
+              <table id="history-table" class="st-table">
+                <thead>
+                  <tr>
+                    <th scope="col" style="width: 28%">Date</th>
+                    <th scope="col" style="width: 18%">Type</th>
+                    <th scope="col" style="width: 14%">Change</th>
+                    <th scope="col" style="width: 40%">Note</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+            <p id="history-empty" class="muted-note" hidden>No stock changes yet.</p>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/navbar.js"></script>
+  <script src="js/pages/product-details.js"></script>
+</body>
+</html>

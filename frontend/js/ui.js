@@ -72,13 +72,33 @@ function getQueryParam(name) {
   return new URLSearchParams(window.location.search).get(name);
 }
 
-// The words and colour for a product's stock status
+// The words and colour for a product's stock status, as a small rounded "chip".
+// The colours live in css/style.css (.status-in_stock, .status-low_stock, .status-out_of_stock)
 function statusBadge(status) {
-  const badges = {
-    in_stock: { text: 'In stock', className: 'text-bg-success' },
-    low_stock: { text: 'Low stock', className: 'text-bg-warning' },
-    out_of_stock: { text: 'Out of stock', className: 'text-bg-danger' },
+  const labels = {
+    in_stock: 'In stock',
+    low_stock: 'Low stock',
+    out_of_stock: 'Out of stock',
   };
-  const badge = badges[status] || { text: status, className: 'text-bg-secondary' };
-  return `<span class="badge ${badge.className}">${escapeHtml(badge.text)}</span>`;
+  const text = labels[status] || status;
+  const colourClass = labels[status] ? `status-${status}` : 'chip-grey';
+  return `<span class="status-chip ${colourClass}">${escapeHtml(text)}</span>`;
+}
+
+// Eye buttons that show or hide a password.
+// HTML: <button type="button" class="password-toggle" data-toggle-password="password" ...>
+// (the value is the id of the password input it controls)
+function setupPasswordToggles() {
+  document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+    const input = document.getElementById(button.dataset.togglePassword);
+    if (!input) return;
+
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      button.setAttribute('aria-pressed', String(show));
+      button.innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}" aria-hidden="true"></i>`;
+    });
+  });
 }

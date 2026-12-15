@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – ShopTrack</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+
+  <!-- Fonts: Inter for text, Barlow Semi Condensed for the logo name -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap (layout and components) and Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- Our own styles: always last, so they win -->
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Sidebar: filled in by js/navbar.js. On phones it slides out from the left. -->
+    <div class="sidebar-column">
+      <aside id="sidebar" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1"></aside>
+    </div>
+
+    <div class="app-main">
+      <!-- Top bar: search, low-stock bell and shop name (filled in by js/navbar.js) -->
+      <header id="topbar" class="topbar"></header>
+
+      <main id="main" class="app-content">
+        <div class="page-header">
+          <div>
+            <h1 id="welcome" class="page-title">Welcome back</h1>
+            <p class="page-subtitle">Here's what's happening in your shop today.</p>
+          </div>
+          <a class="btn btn-primary" href="record-sale.html"><i class="bi bi-cart-plus" aria-hidden="true"></i>Record a sale</a>
+        </div>
+
+        <div id="message" hidden></div>
+
+        <p id="dashboard-loading" class="loading-text" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>Loading your dashboard...
+        </p>
+
+        <div id="dashboard-content" class="stack" hidden>
+
+          <!-- Four numbers -->
+          <section class="stat-strip" aria-label="Today at a glance">
+            <div class="stat">
+              <div class="stat-label"><span class="stat-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span>Items sold today</div>
+              <p id="stat-items-sold-today" class="stat-value">0</p>
+            </div>
+            <div class="stat">
+              <div class="stat-label"><span class="stat-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>Sales today</div>
+              <p id="stat-sales-today" class="stat-value">0</p>
+            </div>
+            <div class="stat">
+              <div class="stat-label"><span class="stat-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span>Total products</div>
+              <p id="stat-total-products" class="stat-value">0</p>
+            </div>
+            <div class="stat">
+              <div class="stat-label"><span class="stat-icon stat-icon-red"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>Low stock</div>
+              <p id="stat-low-stock-count" class="stat-value">0</p>
+              <p class="stat-note"><span id="stat-out-of-stock-count">0</span> out of stock</p>
+            </div>
+          </section>
+
+          <div class="row g-4">
+            <!-- Bar chart -->
+            <div class="col-lg-8">
+              <section class="st-card h-100">
+                <h2 class="st-card-title mb-3">Items sold, last 7 days</h2>
+                <div class="chart-box">
+                  <canvas id="sales-chart" role="img" aria-label="Items sold over the last 7 days"></canvas>
+                </div>
+              </section>
+            </div>
+
+            <!-- Stock health donut -->
+            <div class="col-lg-4">
+              <section class="st-card h-100">
+                <h2 class="st-card-title mb-3">Stock health</h2>
+                <div class="donut-box">
+                  <canvas id="stock-chart" role="img" aria-label="Stock health"></canvas>
+                  <div class="donut-center" aria-hidden="true"><span>Products</span><span id="stock-total">0</span></div>
+                </div>
+                <ul class="legend">
+                  <li><span class="legend-dot" style="background: #1E9E63"></span>In stock<span id="legend-in" class="legend-value">0</span></li>
+                  <li><span class="legend-dot" style="background: #C98500"></span>Low stock<span id="legend-low" class="legend-value">0</span></li>
+                  <li><span class="legend-dot" style="background: #C42B1C"></span>Out of stock<span id="legend-out" class="legend-value">0</span></li>
+                </ul>
+              </section>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <!-- Best sellers -->
+            <div class="col-lg-6">
+              <section class="st-card st-card-flush h-100">
+                <div class="card-head">
+                  <h2 class="st-card-title">Best sellers <span class="fw-normal text-muted" style="font-size: 14px">· last 30 days</span></h2>
+                  <a href="products.html">View products</a>
+                </div>
+                <table id="best-sellers-table" class="st-table">
+                  <thead><tr><th scope="col">Product</th><th scope="col" class="text-end">Sold</th></tr></thead>
+                  <tbody id="best-sellers-body"></tbody>
+                </table>
+                <p id="best-sellers-empty" class="muted-note" hidden>No sales in the last 30 days yet.</p>
+              </section>
+            </div>
+
+            <!-- Running low -->
+            <div class="col-lg-6">
+              <section class="st-card st-card-flush h-100">
+                <div class="card-head">
+                  <h2 class="st-card-title">Running low</h2>
+                  <a href="products.html?low_stock=true">View all low stock</a>
+                </div>
+                <table id="low-stock-table" class="st-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col">Qty</th>
+                      <th scope="col">Status</th>
+                      <th scope="col"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="low-stock-body"></tbody>
+                </table>
+                <p id="low-stock-empty" class="muted-note" hidden>Everything is well stocked.</p>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/navbar.js"></script>
+  <script src="js/pages/dashboard.js"></script>
+</body>
+</html>

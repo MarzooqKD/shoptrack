@@ -22,14 +22,14 @@ function normalRow(category) {
   const name = escapeHtml(category.name);
   return `
     <tr>
-      <td>${name}</td>
+      <td class="fw-semibold">${name}</td>
       <td>${plural(category.product_count, 'product')}</td>
       <td class="text-end text-nowrap">
-        <button class="btn btn-sm btn-outline-secondary" type="button"
+        <button class="btn btn-outline-secondary" type="button"
                 data-action="rename" data-id="${category.id}">
           Rename<span class="visually-hidden"> ${name}</span>
         </button>
-        <button class="btn btn-sm btn-outline-danger" type="button"
+        <button class="btn btn-outline-secondary" type="button"
                 data-action="delete" data-id="${category.id}">
           Delete<span class="visually-hidden"> ${name}</span>
         </button>
@@ -41,16 +41,16 @@ function normalRow(category) {
 function editingRow(category) {
   const name = escapeHtml(category.name);
   return `
-    <tr>
+    <tr class="row-editing">
       <td colspan="2">
         <label for="rename-input" class="visually-hidden">New name for ${name}</label>
-        <input id="rename-input" class="form-control form-control-sm" value="${name}" maxlength="50">
+        <input id="rename-input" class="form-control" value="${name}" maxlength="50">
       </td>
       <td class="text-end text-nowrap">
-        <button class="btn btn-sm btn-success" type="button" data-action="save" data-id="${category.id}">
+        <button class="btn btn-primary" type="button" data-action="save" data-id="${category.id}">
           Save
         </button>
-        <button class="btn btn-sm btn-outline-secondary" type="button" data-action="cancel" data-id="${category.id}">
+        <button class="btn btn-outline-secondary" type="button" data-action="cancel" data-id="${category.id}">
           Cancel
         </button>
       </td>

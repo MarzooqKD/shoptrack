@@ -5,6 +5,7 @@ const productId = getQueryParam('id');
 const loadingText = document.getElementById('details-loading');
 const content = document.getElementById('details-content');
 const title = document.getElementById('product-title');
+const breadcrumbCurrent = document.getElementById('breadcrumb-current');
 const statusBox = document.getElementById('product-status');
 const quantityValue = document.getElementById('product-quantity');
 const categoryValue = document.getElementById('product-category');
@@ -19,15 +20,17 @@ const historyTable = document.getElementById('history-table');
 const historyBody = document.getElementById('history-body');
 const historyEmpty = document.getElementById('history-empty');
 
+// The words and chip colour for each kind of stock change
 const MOVEMENT_LABELS = {
-  restock: 'Restock',
-  sale: 'Sale',
-  adjustment: 'Adjustment',
+  restock: { text: 'Restock', className: 'chip-purple' },
+  sale: { text: 'Sale', className: 'chip-grey' },
+  adjustment: { text: 'Adjustment', className: 'chip-grey' },
 };
 
 // Fill in the product's details
 function renderProduct(product) {
   title.textContent = product.name;
+  breadcrumbCurrent.textContent = product.name;
   document.title = `${product.name} – ShopTrack`;
   statusBox.innerHTML = statusBadge(product.status);
   quantityValue.textContent = product.quantity;
@@ -46,7 +49,8 @@ function renderHistory(history) {
     .map((movement) => {
       const isIncrease = movement.quantity_change > 0;
       const change = isIncrease ? `+${movement.quantity_change}` : `${movement.quantity_change}`;
-      const colour = isIncrease ? 'text-success' : 'text-danger';
+      const colour = isIncrease ? 'change-up' : 'change-down';
+      const label = MOVEMENT_LABELS[movement.type] || { text: movement.type, className: 'chip-grey' };
       const note = movement.note
         ? escapeHtml(movement.note)
         : '<span class="text-muted">–</span>';
@@ -54,7 +58,7 @@ function renderHistory(history) {
       return `
         <tr>
           <td class="text-nowrap">${formatDateTime(movement.created_at)}</td>
-          <td>${MOVEMENT_LABELS[movement.type] || escapeHtml(movement.type)}</td>
+          <td><span class="status-chip ${label.className}">${escapeHtml(label.text)}</span></td>
           <td class="fw-semibold ${colour}">${change}</td>
           <td>${note}</td>
         </tr>`;

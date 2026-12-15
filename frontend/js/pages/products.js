@@ -65,20 +65,27 @@ function renderProducts(products) {
       const category = product.category_name
         ? escapeHtml(product.category_name)
         : '<span class="text-muted">Uncategorised</span>';
+      const description = product.description
+        ? `<span class="cell-sub">${escapeHtml(product.description)}</span>`
+        : '';
 
+      // Edit and Delete are icon buttons; the hidden text tells screen readers which product
       return `
         <tr>
-          <td><a href="product-details.html?id=${product.id}">${name}</a></td>
+          <td>
+            <a class="cell-title" href="product-details.html?id=${product.id}">${name}</a>
+            ${description}
+          </td>
           <td>${category}</td>
           <td>${product.quantity}</td>
           <td>${statusBadge(product.status)}</td>
-          <td class="text-end text-nowrap">
-            <a class="btn btn-sm btn-outline-secondary" href="product-form.html?id=${product.id}">
-              Edit<span class="visually-hidden"> ${name}</span>
+          <td class="actions">
+            <a class="btn btn-icon" href="product-form.html?id=${product.id}" title="Edit">
+              <i class="bi bi-pencil" aria-hidden="true"></i><span class="visually-hidden">Edit ${name}</span>
             </a>
-            <button class="btn btn-sm btn-outline-danger" type="button"
+            <button class="btn btn-icon btn-icon-danger" type="button" title="Delete"
                     data-delete-id="${product.id}" data-name="${name}">
-              Delete<span class="visually-hidden"> ${name}</span>
+              <i class="bi bi-trash3" aria-hidden="true"></i><span class="visually-hidden">Delete ${name}</span>
             </button>
           </td>
         </tr>`;
@@ -151,9 +158,15 @@ tableBody.addEventListener('click', async (event) => {
 
 // ---------- Start ----------
 
-// Opened from the dashboard as products.html?low_stock=true
+// Opened from the dashboard or the bell as products.html?low_stock=true
 if (getQueryParam('low_stock') === 'true') {
   lowStockOnly.checked = true;
+}
+
+// Opened from the top-bar search on another page as products.html?search=milo
+const searchFromAddress = getQueryParam('search');
+if (searchFromAddress) {
+  searchInput.value = searchFromAddress;
 }
 
 loadCategories();
